@@ -103,6 +103,39 @@ lager som krympt under 70 procent, om du inte kör med `--tvinga`.
 
 ---
 
+## Grundlagren har byggskript (2026-12-05)
+
+Sju lager lades in färdiga i februari 2026 utan att det skrevs ner hur. Nu
+byggs alla om från källan med ett kommando:
+
+| Lager | Skript | Källa |
+|---|---|---|
+| `cykelstrak_primara` | `bygg_cykelstrak.py` | TK:s lager `cykelstrak`, typerna Primärt stråk och Ungefärligt primärt stråk |
+| `tunnelbana`, `pendeltag`, `sparvag_lokalbana`, `stombuss` | `bygg_kollektivtrafik.py` | OSM, SL:s ruttrelationer i Stockholms län via Overpass |
+| `stadsdel_4326`, `stadsdel_befolkning` | `bygg_stadsdelar.py` (kör med `uv run`, se skriptets huvud) | Stadsbyggnadskontorets `Adm_area` på dataportalen, plus årsbokens tabell 2.4 |
+
+Fyra fynd:
+
+1. **TK har bytt namn på cykelstråkslagret** från `Cykelstrak_Linje` till
+   `cykelstrak`, med fältnamn i gemener. Det gamla namnet ger 0 objekt utan
+   felmeddelande. Lagret kräver `sortby`, och **varje sträcka levereras tio
+   gånger**. Skriptet tar bort dubbletterna och kontrollerar att de är exakta.
+   Andra TK-lager kan ha bytt namn på samma sätt.
+2. **Dataportalens `Adm_area` har ett namnfel:** Vasastaden heter "HÄSSELBY
+   GÅRD". Skriptet rättar det och kontrollerar läget.
+3. **De 117 stadsdelarna har befolkning ur stadens egna siffror.** Varje värde
+   är en summa av rader i tabell 2.4, enligt en kopplingstabell i skriptet som
+   är kontrollerad mot ytan. Summan stämmer exakt, 991 937. Det rättade tre fel
+   i februariversionen: Klara och Jakob låg i Gamla stan i stället för Norrmalm,
+   Tekniska högskolan och Universitetet låg i Östermalm i stället för Norra
+   Djurgården, och Roslagstull saknades. Reimersholme och Långholmen redovisas
+   tillsammans. Detta kompletterar beslutet 2026-10-02 i `CLAUDE.md`: de 117
+   går att använda för befolkning, bara inte med namnmatchning rakt av.
+4. Tunnelbanans linjefärg tas nu från OSM-relationen. Februariversionen hade
+   17 km grått "Tunnelbana" där vägarna saknade namn.
+
+---
+
 ## Vad som inte får publiceras
 
 Repot är **publikt**. GitHub Pages har ingen inloggning på gratisnivå. Allt som

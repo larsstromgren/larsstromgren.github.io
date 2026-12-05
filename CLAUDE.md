@@ -35,6 +35,8 @@ måste överleva mellan sessioner.
 ├── bygg/               Skript som bygger data/
 │   ├── kontrollera_publik.py  Kör före varje commit, se MEMORY.md
 │   ├── hamta_tk.py     Hämtar från Trafikkontorets öppna data
+│   ├── gemensamt.py    Overpass med omförsök, skrivning med 70-procentsspärr
+│   ├── bygg_*.py       Ett skript per lagergrupp, källan står i skriptets huvud
 │   └── cache/          Råhämtningar. Gitignorerad
 ├── .env                API-nyckel. Gitignorerad
 ├── CLAUDE.md           Denna fil
