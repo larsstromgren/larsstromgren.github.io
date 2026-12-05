@@ -1,0 +1,18 @@
+# Hemligheter. API-nyckeln får ALDRIG nå detta repo, det är publikt.
+.env
+.env.*
+*.key
+
+# Skräp
+.DS_Store
+.claude/
+.postman/
+postman/
+
+# Mellanlager och cache från byggsteget
+bygg/cache/
+__pycache__/
+
+# Får inte publiceras, se MEMORY.md. Visas bara på den interna kartan.
+movementanalytics*
+valkretsar_mp*

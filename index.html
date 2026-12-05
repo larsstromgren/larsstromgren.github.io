@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Stockholms karta: cykelstråk, kollektivtrafik och service</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    html, body, #map { height: 100%; margin: 0; font-family: system-ui, sans-serif; }
+
+    /* Länk till cykelpotential. En Leaflet-kontroll uppe till vänster, så att den
+       staplas under zoomknapparna och aldrig täcker lagerlistan. */
+    .extra-link {
+      display: inline-block;
+      background: rgba(255,255,255,0.95);
+      border-radius: 999px;
+      padding: 8px 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      font-size: 13px;
+      font-weight: 600;
+      color: #0a7a3b;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+    .extra-link:hover { background: #e5f5e0; }
+
+    /* Teckenförklaring */
+    .legend {
+      background: rgba(255,255,255,0.95);
+      border-radius: 8px;
+      padding: 10px 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .legend h4 { margin: 0 0 6px; font-size: 13px; color: #333; }
+    .legend .under { font-size: 11px; color: #777; margin-bottom: 4px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-color {
+      width: 20px;
+      height: 14px;
+      border-radius: 2px;
+      border: 1px solid rgba(0,0,0,0.15);
+      flex-shrink: 0;
+    }
+
+    /* Symboler för servicelagren */
+    .sv-ikon {
+      width: 22px;
+      height: 22px;
+      box-sizing: border-box;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font: 700 9px/1 system-ui, sans-serif;
+    }
+    .sv-toa { background: #6a3d9a; border-radius: 5px; }
+    .sv-vatten { background: #0077c8; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Kartan följer Stadskartans eget rutnät (Stadsbyggnadskontoret, WMS-C i EPSG:3857).
+    // Servern sparar varje kartbild den har ritat, men bara om rutan stämmer exakt med
+    // dess rutnät: origo i övre vänstra hörnet av utbredningen, upplösning 230,112 m/pixel
+    // på nivå 0, halverad per nivå till nivå 10. En sparad bild kommer på 0,3 s,
+    // en som ritas för första gången tar 10 till 30 s. Mätt 2026-11-16.
+    // Leaflets vanliga zoomsteg passar inte det rutnätet, därav ett eget koordinatsystem.
+    // Nackdel: vanliga kartbilder (OpenStreetMap m.fl.) hamnar fel i detta system.
+    const STADSKARTA = {
+      url: "https://kartor.stockholm.se/bios/wms/app/baggis/web/WMS_STHLM_STADSKARTA",
+      lager: "p_1002330",
+      x0: 1974296.475105687,
+      y1: 8282561.675140506,
+      res0: 230.11218104091586
+    };
+    const stadsCRS = L.extend({}, L.CRS.EPSG3857, {
+      transformation: new L.Transformation(1, -STADSKARTA.x0, -1, STADSKARTA.y1),
+      scale: (z) => Math.pow(2, z) / STADSKARTA.res0,
+      zoom: (s) => Math.log(s * STADSKARTA.res0) / Math.LN2
+    });
+
+    // Stadskartans utbredning, ungefär 6 x 6 mil kring Stockholm.
+    const stadsUtbredning = L.latLngBounds(
+      L.CRS.EPSG3857.unproject(L.point(STADSKARTA.x0, STADSKARTA.y1 - 256 * STADSKARTA.res0)),
+      L.CRS.EPSG3857.unproject(L.point(STADSKARTA.x0 + 256 * STADSKARTA.res0, STADSKARTA.y1))
+    );
+
+    // Startvy: hela kommunen. minZoom 2, eftersom nivå 0 och 1 är de långsammaste
+    // för servern att rita och ändå bara ger ett frimärke av staden.
+    const KOMMUNEN = L.latLngBounds([59.225, 17.76], [59.45, 18.20]);
+    const map = L.map("map", { crs: stadsCRS, minZoom: 2, maxZoom: 10 });
+    map.fitBounds(KOMMUNEN);
+
+    // Bakgrundskarta.
+    // CARTO började kräva API-nyckel hösten 2026 och visade "API KEY REQUIRED" över
+    // hela kartan. Ersatt 2026-11-16 med Stockholms stads Stadskarta (öppna data, CC BY).
+    const stockholm = L.tileLayer.wms(STADSKARTA.url, {
+      layers: STADSKARTA.lager,
+      format: "image/png",
+      transparent: false,
+      version: "1.1.1",
+      tiled: true,
+      minZoom: 2,
+      maxZoom: 10,
+      bounds: stadsUtbredning,
+      attribution: 'Karta &copy; <a href="https://dataportalen.stockholm.se/">Stockholms stad, Stadsbyggnadskontoret</a> (CC BY)'
+    }).addTo(map);
+
+    const cykelLank = L.control({ position: "topleft" });
+    cykelLank.onAdd = () => {
+      const a = L.DomUtil.create("a", "extra-link");
+      a.href = "cykelpotential.html";
+      a.title = "Visualisering av Stockholms cykelpotential";
+      a.textContent = "🚲 Cykelpotential";
+      return a;
+    };
+    cykelLank.addTo(map);
+
+    const overlays = {};
+    const layerControl = L.control.layers({ "Stadskartan": stockholm }, overlays, { collapsed: false }).addTo(map);
+
+    // Hjälpfunktioner
+    const esc = (t) => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap-bidragsgivare</a> (ODbL)';
+    const TK_ATTR  = 'Trafikkontoret, Stockholms stad (öppna data)';
+
+    function hamta(fil) {
+      return fetch(fil).then(r => { if (!r.ok) throw new Error(`${fil}: ${r.status}`); return r.json(); });
+    }
+
+    // Färg ur en stegskala: första steget vars min nås. Saknat värde blir grått.
+    function stegFarg(steg, varde) {
+      if (varde == null) return "#cccccc";
+      for (const s of steg) if (varde >= s.min) return s.color;
+      return steg[steg.length - 1].color;
+    }
+
+    function stegForklaring(rubrik, under, steg) {
+      const rad = (farg, text) =>
+        `<div class="legend-item"><span class="legend-color" style="background:${farg}"></span><span>${text}</span></div>`;
+      return `<h4>${rubrik}</h4>` + (under ? `<div class="under">${under}</div>` : "") +
+        steg.map(s => rad(s.color, s.label)).join("") + rad("#cccccc", "Data saknas");
+    }
+
+    // Teckenförklaring: visar det senast tända lagret som har en. Inget tänt, ingen ruta.
+    const forklaringar = new Map();
+    const tandaMedForklaring = [];
+    const legend = L.control({ position: "bottomright" });
+    legend.onAdd = () => {
+      const div = L.DomUtil.create("div", "legend");
+      div.id = "main-legend";
+      div.style.display = "none";
+      return div;
+    };
+    legend.addTo(map);
+
+    function uppdateraForklaring() {
+      const el = document.getElementById("main-legend");
+      const sista = tandaMedForklaring[tandaMedForklaring.length - 1];
+      el.innerHTML = sista ? forklaringar.get(sista) : "";
+      el.style.display = sista ? "" : "none";
+    }
+
+    // Kroken. Alla lager, även den interna sidans tillägg, läggs till här.
+    //   namn:       texten i lagerlistan
+    //   lager:      ett Leaflet-lager
+    //   forklaring: html för teckenförklaringen, eller null
+    //   kallor:     källhänvisningar som visas medan lagret är tänt
+    //   tand:       tänt från start
+    function laggTillLager(namn, lager, { forklaring = null, kallor = [], tand = false } = {}) {
+      if (forklaring) forklaringar.set(lager, forklaring);
+      lager.on("add", () => {
+        kallor.forEach(k => map.attributionControl.addAttribution(k));
+        if (forklaring) { tandaMedForklaring.push(lager); uppdateraForklaring(); }
+      });
+      lager.on("remove", () => {
+        kallor.forEach(k => map.attributionControl.removeAttribution(k));
+        const i = tandaMedForklaring.indexOf(lager);
+        if (i >= 0) { tandaMedForklaring.splice(i, 1); uppdateraForklaring(); }
+      });
+      overlays[namn] = lager;
+      layerControl.addOverlay(lager, namn);
+      if (tand) lager.addTo(map);
+      return lager;
+    }
+
+    window.karta = { map, laggTillLager, hamta, stegFarg, stegForklaring, esc };
+
+    // 1) Cykelstråk, släckt från start
+    hamta("data/cykelstrak_primara.geojson").then(gj => laggTillLager("Cykelstråk", L.geoJSON(gj, {
+      style: (f) => ({
+        color: "#333",
+        weight: (f.properties?.Typ === "Primärt stråk") ? 2.5 : 1.5,
+        opacity: 0.5,
+        dashArray: (f.properties?.Typ === "Ungefärligt primärt stråk") ? "6 5" : null
+      }),
+      onEachFeature: (f, l) => l.bindPopup(`<strong>${esc(f.properties?.Typ || "Stråk")}</strong><br>${esc(f.properties?.Referens || "")}`)
+    }))).catch(err => console.error("Kunde inte ladda cykelstråk:", err));
+
+    // 2) Tunnelbana, färg per linje, tänd från start
+    hamta("data/tunnelbana.geojson").then(gj => laggTillLager("Tunnelbana", L.geoJSON(gj, {
+      style: (f) => ({ color: f.properties?.colour || "#888", weight: 4, opacity: 0.85 }),
+      onEachFeature: (f, l) => l.bindPopup(`<strong>🚇 ${esc(f.properties?.linje || "Tunnelbana")}</strong>`)
+    }), { kallor: [OSM_ATTR], tand: true })).catch(err => console.error("Kunde inte ladda tunnelbana:", err));
+
+    // 3) Pendeltåg, tänd från start
+    hamta("data/pendeltag.geojson").then(gj => laggTillLager("Pendeltåg", L.geoJSON(gj, {
+      style: () => ({ color: "#ec619f", weight: 3, opacity: 0.8 }),
+      onEachFeature: (f, l) => l.bindPopup(`<strong>🚆 ${esc(f.properties?.name || "Pendeltåg")}</strong>`)
+    }), { kallor: [OSM_ATTR], tand: true })).catch(err => console.error("Kunde inte ladda pendeltåg:", err));
+
+    // 4) Spårväg och lokalbana, färg per typ
+    const sparFarg = {
+      "Spårvagn 7": "#f7a600", "Nockebybanan 12": "#f7a600",
+      "Tvärbanan 30": "#e36012", "Tvärbanan 31": "#e36012",
+      "Lidingöbanan 21": "#b5651d", "Saltsjöbanan": "#7b68a4", "Roslagsbanan": "#6cbe45"
+    };
+    hamta("data/sparvag_lokalbana.geojson").then(gj => laggTillLager("Spårväg och lokalbana", L.geoJSON(gj, {
+      style: (f) => ({ color: sparFarg[f.properties?.typ] || "#999", weight: 3, opacity: 0.85 }),
+      onEachFeature: (f, l) => l.bindPopup(`<strong>🚊 ${esc(f.properties?.typ || "Spårtrafik")}</strong>`)
+    }), { kallor: [OSM_ATTR] })).catch(err => console.error("Kunde inte ladda spårväg och lokalbana:", err));
+
+    // 5) Stombussar (linje 1, 2, 3, 4, 6)
+    hamta("data/stombuss.geojson").then(gj => laggTillLager("Stombussar", L.geoJSON(gj, {
+      style: () => ({ color: "#1a5fb4", weight: 3, opacity: 0.75 }),
+      onEachFeature: (f, l) => l.bindPopup(`<strong>🚌 ${esc(f.properties?.linje || "Stombuss")}</strong>`)
+    }), { kallor: [OSM_ATTR] })).catch(err => console.error("Kunde inte ladda stombussar:", err));
+
+    // 6) Stadsdelar, släckt från start
+    hamta("data/stadsdel_4326.geojson").then(gj => laggTillLager("Stadsdelar", L.geoJSON(gj, {
+      style: () => ({ color: "#555", weight: 1, opacity: 0.8, fillColor: "#999", fillOpacity: 0.06 }),
+      onEachFeature: (f, l) => l.bindPopup(`<strong>${esc(f.properties?.NAMN || "Stadsdel")}</strong>`)
+    }))).catch(err => console.error("Kunde inte ladda stadsdelar:", err));
+
+    // 7) Befolkningstäthet per stadsdel
+    const tathetSteg = [
+      { min: 15000, color: "#7f0000", label: "15 000 eller fler" },
+      { min: 10000, color: "#d73027", label: "10 000 till 15 000" },
+      { min:  6000, color: "#f46d43", label: "6 000 till 10 000" },
+      { min:  3000, color: "#fdae61", label: "3 000 till 6 000" },
+      { min:  1000, color: "#fee090", label: "1 000 till 3 000" },
+      { min:   100, color: "#ffffbf", label: "100 till 1 000" },
+      { min:     0, color: "#f7f7f7", label: "under 100" }
+    ];
+    hamta("data/stadsdel_befolkning.geojson").then(gj => laggTillLager("Befolkningstäthet", L.geoJSON(gj, {
+      style: (f) => ({ color: "#444", weight: 0.8, opacity: 0.8,
+                       fillColor: stegFarg(tathetSteg, f.properties?.tathet), fillOpacity: 0.65 }),
+      onEachFeature: (f, l) => {
+        const p = f.properties;
+        const fmt = (v, suf) => v != null ? `${v.toLocaleString("sv-SE")}${suf}` : "saknas";
+        l.bindPopup(
+          `<strong>${esc(p?.NAMN || "Stadsdel")}</strong><br>` +
+          `<table style="font-size:13px;border-collapse:collapse;margin-top:4px">` +
+          `<tr><td style="padding:1px 8px 1px 0;color:#555">Befolkning:</td><td>${fmt(p?.befolkning_2024, " inv")}</td></tr>` +
+          `<tr><td style="padding:1px 8px 1px 0;color:#555">Area:</td><td>${fmt(p?.area_km2, " km²")}</td></tr>` +
+          `<tr><td style="padding:1px 8px 1px 0;color:#555">Täthet:</td><td>${fmt(p?.tathet, " inv/km²")}</td></tr>` +
+          `</table>`
+        );
+        l.on("mouseover", () => l.setStyle({ fillOpacity: 0.85 }));
+        l.on("mouseout",  () => l.setStyle({ fillOpacity: 0.65 }));
+      }
+    }), { forklaring: stegForklaring("Befolkningstäthet", "invånare per km², 2024", tathetSteg) }))
+      .catch(err => console.error("Kunde inte ladda befolkningstäthet:", err));
+
+    // 8) Byggnader ur ArkDes "Byggnader i Sverige" (KulturNav, CC0), släckt från start.
+    //    Byggs av bygg/bygg_byggnader.py.
+    hamta("data/byggnader_arkdes.geojson").then(gj => laggTillLager("Byggnader (ArkDes)", L.geoJSON(gj, {
+      pointToLayer: (f, latlng) => L.circleMarker(latlng, {
+        radius: 5, color: "#7a3e00", weight: 1, fillColor: "#e67e22", fillOpacity: 0.85
+      }),
+      onEachFeature: (f, l) => {
+        const p = f.properties;
+        l.bindPopup(
+          `<strong>${esc(p.name)}</strong><br>` +
+          (p.year ? `Byggår: ${p.year}<br>` : "") +
+          `<a href="${esc(p.url)}" target="_blank" rel="noopener">Mer på KulturNav</a>` +
+          `<div style="font-size:10px;color:#999;margin-top:4px">Källa: ArkDes via KulturNav, CC0</div>`
+        );
+      }
+    }))).catch(err => console.warn("Byggnadslagret saknas, kör bygg/bygg_byggnader.py:", err));
+
+    // 9 till 11) Servicelager: toaletter, dricksfontäner, papperskorgar. Släckta från start.
+    //     Byggs av bygg/bygg_service.py. Källval och täckning står i skriptets huvud.
+    const rad = (etikett, varde) => varde == null ? "" :
+      `<tr><td style="padding:1px 8px 1px 0;color:#555">${etikett}:</td><td>${esc(varde)}</td></tr>`;
+    const tabell = (rader) => rader ? `<table style="font-size:13px;border-collapse:collapse;margin-top:4px">${rader}</table>` : "";
+    const kallrad = (t) => `<div style="font-size:10px;color:#999;margin-top:4px">${t}</div>`;
+    const osmLank = (id) => id ? `<a href="https://www.openstreetmap.org/${id}" target="_blank" rel="noopener">Visa i OpenStreetMap</a>` : "";
+
+    function ikon(klass, text) {
+      return L.divIcon({ className: "", html: `<div class="sv-ikon ${klass}">${text}</div>`,
+                         iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -10] });
+    }
+    const toaIkon = ikon("sv-toa", "WC");
+    const vattenIkon = ikon("sv-vatten",
+      '<svg viewBox="0 0 24 24" width="13" height="13"><path fill="#fff" d="M12 2C9 7 6 10.5 6 14a6 6 0 0 0 12 0c0-3.5-3-7-6-12z"/></svg>');
+
+    // Källhänvisningar läggs till en och en, så att Leaflet räknar dem och inte
+    // visar "OpenStreetMap" två gånger när två OSM-lager är tända samtidigt.
+    function serviceLager(fil, namn, kallor, bygg) {
+      hamta(fil)
+        .then(gj => laggTillLager(namn, bygg(gj), { kallor }))
+        .catch(err => console.warn(`${fil} saknas, kör bygg/bygg_service.py:`, err));
+    }
+
+    serviceLager("data/toaletter.geojson", "Offentliga toaletter", [TK_ATTR], gj => L.geoJSON(gj, {
+      pointToLayer: (f, ll) => L.marker(ll, { icon: toaIkon, title: f.properties.placering || "Toalett" }),
+      onEachFeature: (f, l) => {
+        const p = f.properties;
+        l.bindPopup(
+          `<strong>${esc(p.placering || "Offentlig toalett")}</strong>` +
+          tabell(rad("Typ", p.typ) + rad("Stadsdel", p.stadsdel) + rad("Huvudman", p.huvudman) +
+                 rad("Dricksfontän", p.dricksfontan) + rad("Cykelpump", p.cykelpump) + rad("Nummer", p.nr)) +
+          kallrad("Källa: " + TK_ATTR)
+        );
+      }
+    }));
+
+    serviceLager("data/dricksfontaner.geojson", "Dricksfontäner", [OSM_ATTR, TK_ATTR], gj => L.geoJSON(gj, {
+      pointToLayer: (f, ll) => L.marker(ll, { icon: vattenIkon, title: f.properties.namn || "Dricksfontän" }),
+      onEachFeature: (f, l) => {
+        const p = f.properties;
+        const kalla = { "OSM": "OpenStreetMap", "TK": "Trafikkontoret (vid toalett)", "OSM och TK": "OpenStreetMap och Trafikkontoret" }[p.kalla] || p.kalla;
+        l.bindPopup(
+          `<strong>${esc(p.namn || "Dricksfontän")}</strong>` +
+          tabell(rad("Fyll flaska", p.flaska) + rad("Avgift", p.avgift) + rad("Säsong", p.sasong) +
+                 rad("Öppet", p.oppet) + rad("Inomhus", p.inomhus) + rad("Vid toalett", p.vid_toalett)) +
+          (p.osm ? `<div style="margin-top:4px">${osmLank(p.osm)}</div>` : "") +
+          kallrad("Källa: " + esc(kalla))
+        );
+      }
+    }));
+
+    // Papperskorgar: över 2 000 punkter, därför små cirklar på canvas i stället för ikoner.
+    const korgRenderer = L.canvas({ padding: 0.3 });
+    serviceLager("data/papperskorgar.geojson", "Papperskorgar (OSM, ofullständig)", [OSM_ATTR], gj => L.geoJSON(gj, {
+      pointToLayer: (f, ll) => L.circleMarker(ll, {
+        renderer: korgRenderer, radius: 4, color: "#1f2933", weight: 1.5,
+        fillColor: "#7b8794", fillOpacity: 0.9
+      }),
+      onEachFeature: (f, l) => {
+        const p = f.properties;
+        l.bindPopup(
+          `<strong>Papperskorg</strong>` +
+          tabell(rad("Sortering", p.sortering) + rad("Senast kontrollerad", p.kontrollerad)) +
+          `<div style="margin-top:4px">${osmLank(p.osm)}</div>` +
+          kallrad("Källa: OpenStreetMap. Täckningen är ojämn: lagret visar var någon har kartlagt, inte alla stadens papperskorgar.")
+        );
+      }
+    }));
+  </script>
+</body>
+</html>
