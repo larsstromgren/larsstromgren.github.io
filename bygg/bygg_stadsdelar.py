@@ -43,10 +43,39 @@ Jakob låg i Gamla stan i stället för Norrmalm, Tekniska högskolan och
 Universitetet låg i Östermalm i stället för Norra Djurgården, och Roslagstull
 saknades.
 
+KONTROLL MOT SCB (körs efter skrivningen, --utan-kontroll hoppar över)
+
+Ytan visar inte om en gräns har flyttats. Därför två oberoende kontroller med
+SCB:s öppna data, cachade i bygg/cache/scb/:
+
+1. Gränser: SCB:s RegSO 2025 har samma namn som 117 av statistikens 135
+   stadsdelar. För varje sådan mäts hur stor del som ligger i den stadsdel
+   kopplingen anger. Det var så Roslagstull hittades: RegSO Engelbrekts kyrka
+   (Roslagstull och Stureplan-Lärkstaden) ligger till 99 procent i Östermalm.
+2. Befolkning: SCB:s folkmängd per DeSO 2024 (summan blir exakt 995 574)
+   fördelas på stadsdelarna efter kvartersyta och jämförs med tabellens siffror.
+
+Kända skillnader 2026-12-05, där statistiken drar gränsen på ett annat ställe
+än kartan. Siffrorna är SCB minus stadens, ungefärliga:
+
+    Lunda +1 600, Solhem -1 400        folk i kartans Lunda räknas i Solhem
+    Skrubba +1 200, Orhem +350,        folk i kartans Skrubba och Orhem
+      Skarpnäcks gård -1 700             räknas i Skarpnäcks gård
+    Marieberg +1 300, Kungsholmen -1 500   Östra S:t Göran går in i Marieberg
+    Liljeholmen +1 400, Midsommarkransen -1 000   17 procent av RegSO
+                                       Midsommarkransen ligger i Liljeholmen
+    Hjorthagen och Ladugårdsgärdet     se ovan, gränsen går olika
+    Farstanäset +500                   räknas i Farsta strand
+    Riddarholmen, Skeppsholmen         räknas i Gamla stan respektive Norrmalm
+
+Summan över varje sådant par stämmer, så kopplingen är rätt men gränserna är
+olika. Övriga 100 stadsdelar stämmer inom 10 procent eller 200 personer.
+
 Fyra stadsdelar saknar egen rad (UTAN_RAD): Skeppsholmen räknas i Jakobs
 församling, alltså i Norrmalm, och Riddarholmen i Storkyrkan, alltså i Gamla
-stan. Ytkontrollen bekräftar båda. Farstanäset och Hansta har ingen
-befolkning. De fyra får ingen siffra, bara en förklaring i befolkning_avser.
+stan. Ytkontrollen bekräftar båda. Farstanäset redovisas inte separat och
+Hansta är naturreservat. De fyra får ingen siffra, bara en förklaring i
+befolkning_avser.
 
 Kvarstående avvikelser i ytkontrollen, granskade 2026-12-05: Akalla (polygonen
 är mindre än statistikens område, men alla invånare ligger i huvuddelen),
@@ -88,14 +117,33 @@ GEO_KALLA = "Stadsbyggnadskontoret, Stockholms stad, dataportalen (Adm_area)"
 STAT_KALLA = "Stockholms statistiska årsbok tabell 2.4, folkmängd 2024-12-31"
 HELA_STADEN = 991_937  # 995 574 minus 3 637 på kommunen skrivna
 
+# SCB, för kontrollerna. Öppna data.
+SCB_WFS = ("https://geodata.scb.se/geoserver/stat/wfs?service=WFS&version=2.0.0"
+           "&request=GetFeature&typeNames=stat:{lager}&outputFormat=application/json"
+           "&CQL_FILTER=kommunkod='0180'")
+SCB_API = "https://api.scb.se/OV0104/v1/doris/sv/ssd/BE/BE0101/BE0101Y/FolkmDesoAldKon"
+SCB_CACHE = REPO / "bygg/cache/scb"
+# RegSO som slår ihop flera av statistikens rader.
+REGSO_RADER = {
+    "KLARA-JACOB": ["KLARA", "JAKOB"],
+    "ENGELBREKTS KYRKA": ["ROSLAGSTULL", "STUREPLAN-LÄRKSTADEN"],
+    "ÖSTRA SANKT GÖRAN": ["ÖSTRA S:T GÖRAN"],
+    "OSCARS KYRKA": ["OSCARS K:A"],
+    "SOLHEM-LUNDA": ["SOLHEM", "LUNDA"],
+    "RIKSBY-ÅKESHOV": ["RIKSBY", "ÅKESHOV"],
+    "NOCKEBYHOV-OLOVSLUND": ["NOCKEBYHOV", "OLOVSLUND"],
+}
+
 # Statistikrader (normaliserade namn) per kartstadsdel, där namnen inte räcker.
 # Alla andra rader kopplas till polygonen med samma namn.
 KOPPLING = {
     "NORRMALM": ["KLARA", "JAKOB", "SÖDRA ADOLF FREDRIK", "SÖDRA JOHANNES"],
     "GAMLA STAN": ["STORKYRKAN"],          # Storkyrkan omfattar även Riddarholmen
     "VASASTADEN": ["GUSTAV VASA", "NORRA ADOLF FREDRIK", "NORRA JOHANNES",
-                   "ROSLAGSTULL", "VÄSTRA MATTEUS", "ÖSTRA MATTEUS"],
-    "ÖSTERMALM": ["HEDVIG ELEONORA", "OSCARS K:A", "STUREPLAN-LÄRKSTADEN"],
+                   "VÄSTRA MATTEUS", "ÖSTRA MATTEUS"],
+    # Roslagstull ligger i Östermalm: SCB:s RegSO Engelbrekts kyrka (Roslagstull
+    # och Stureplan-Lärkstaden) ligger till 99 procent i kartans Östermalm.
+    "ÖSTERMALM": ["HEDVIG ELEONORA", "OSCARS K:A", "STUREPLAN-LÄRKSTADEN", "ROSLAGSTULL"],
     "NORRA DJURGÅRDEN": ["TEKNISKA HÖGSKOLAN", "UNIVERSITETET"],
     "LADUGÅRDSGÄRDET": ["GÄRDET"],
     "HJORTHAGEN": ["HJORTHAGEN-VÄRTAHAMNEN"],
@@ -116,7 +164,7 @@ GRUPPER = {
 UTAN_RAD = {
     "SKEPPSHOLMEN": "räknas i Norrmalm (Jakobs församling)",
     "RIDDARHOLMEN": "räknas i Gamla stan (Storkyrkoförsamlingen)",
-    "FARSTANÄSET": "ingen redovisad befolkning",
+    "FARSTANÄSET": "redovisas inte separat, räknas troligen i Farsta strand",
     "HANSTA": "naturreservat, ingen redovisad befolkning",
 }
 REGIONER = {"VÄSTERORT", "SÖDERORT", "INNERSTADEN", "INRE STADEN", "YTTRE STADEN",
@@ -208,9 +256,100 @@ def koppla(geo: gpd.GeoDataFrame, stat: pd.DataFrame) -> pd.DataFrame:
     return stat
 
 
+# ---------- kontroll mot SCB ----------
+
+def hamta_scb(hamta: bool) -> tuple[gpd.GeoDataFrame, gpd.GeoDataFrame, dict]:
+    """RegSO 2025, DeSO 2025 och folkmängd per DeSO 2024-12-31. Cachas."""
+    import json
+    SCB_CACHE.mkdir(parents=True, exist_ok=True)
+    lager = {}
+    for namn in ("RegSO_2025", "DeSO_2025"):
+        fil = SCB_CACHE / f"{namn}.geojson"
+        if hamta or not fil.exists():
+            print(f"  hämtar {namn} från SCB")
+            urllib.request.urlretrieve(SCB_WFS.format(lager=namn), fil)
+        lager[namn] = gpd.read_file(fil).set_crs(3006, allow_override=True).to_crs(3011)
+    fil = SCB_CACHE / "folkmangd_deso2025_2024.json"
+    if hamta or not fil.exists():
+        print("  hämtar folkmängd per DeSO 2024 från SCB")
+        koder = sorted(lager["DeSO_2025"]["desokod"].map(lambda k: f"{k}_DeSO2025"))
+        fraga = {"query": [
+            {"code": "Region", "selection": {"filter": "item", "values": koder}},
+            {"code": "Alder", "selection": {"filter": "item", "values": ["totalt"]}},
+            {"code": "Kon", "selection": {"filter": "item", "values": ["1+2"]}},
+            {"code": "Tid", "selection": {"filter": "item", "values": ["2024"]}}],
+            "response": {"format": "json"}}
+        req = urllib.request.Request(SCB_API, data=json.dumps(fraga).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=120) as r:
+            d = json.loads(r.read().decode("utf-8"))
+        folk = {x["key"][0].split("_")[0]: int(x["values"][0]) for x in d["data"]}
+        fil.write_text(json.dumps(folk), encoding="utf-8")
+    folk = json.loads(fil.read_text(encoding="utf-8"))
+    return lager["RegSO_2025"], lager["DeSO_2025"], folk
+
+
+def kontrollera_granser(geo, stat, regso) -> None:
+    """Ligger statistikens område där kopplingen säger? RegSO 2025 har samma
+    namn och i praktiken samma gränser som statistikens stadsdelar."""
+    mal = dict(zip(stat["nyckel"], stat["mal"]))
+    poly = dict(zip(geo["NAMN"], geo.geometry))
+    print("Kontroll 1: ligger SCB:s RegSO i den stadsdel kopplingen anger? Under 90 procent:")
+    utan, avvik = [], 0
+    for r in regso.itertuples():
+        k = nyckel(r.regsonamn)
+        rader = REGSO_RADER.get(k, [k])
+        if not all(x in mal for x in rader):
+            utan.append(r.regsonamn)
+            continue
+        malpoly = {p for x in rader for p in mal[x]}
+        inne = r.geometry.intersection(gpd.GeoSeries([poly[p] for p in malpoly]).union_all()).area
+        andel = inne / r.geometry.area
+        if andel < 0.9:
+            avvik += 1
+            resten = sorted(((r.geometry.intersection(g).area / r.geometry.area, n)
+                             for n, g in poly.items() if n not in malpoly), reverse=True)[:2]
+            print(f"    {r.regsonamn:<28} {andel:4.0%} i {', '.join(sorted(malpoly)).title()}; "
+                  + ", ".join(f"{a:.0%} i {n.title()}" for a, n in resten if a > 0.02))
+    if not avvik:
+        print("    inga")
+    print(f"    ({len(utan)} RegSO är indelade på annat sätt och jämförs inte: {', '.join(utan)})")
+
+
+def kontrollera_befolkning(geo, deso, folk, befolkning) -> None:
+    """Fördela SCB:s befolkning per DeSO på stadsdelarna, viktat efter
+    kvartersyta (så att parker och naturreservat inte får invånare), och jämför
+    med siffrorna ur stadens tabell."""
+    adm = gpd.read_file(CACHE / "Adm_area.shp")
+    kv = adm[adm["KATEGORI"].str.startswith("Kvarter")][["geometry"]].copy()
+    kv["geometry"] = kv.geometry.make_valid()
+    deso = deso[["desokod", "geometry"]].copy()
+    deso["folk"] = deso["desokod"].map(folk)
+    bit = gpd.overlay(kv, deso, how="intersection", keep_geom_type=True)
+    bit = gpd.overlay(bit, geo[["NAMN", "geometry"]], how="intersection", keep_geom_type=True)
+    bit["yta"] = bit.area
+    bit["folk_del"] = bit["folk"] * bit["yta"] / bit.groupby("desokod")["yta"].transform("sum")
+    scb = bit.groupby("NAMN")["folk_del"].sum().to_dict()
+    totalt = f"{sum(folk.values()):,}".replace(",", " ")
+    print(f"Kontroll 2: befolkning ur SCB:s DeSO 2024 ({totalt} personer), fördelad på "
+          "kvarter. Skillnad över 10 procent och 200 personer:")
+    avvik = 0
+    for namn, grupp in sorted(befolkning.items()):
+        stadens = grupp[0]
+        delar = grupp[1]
+        s = sum(scb.get(n, 0) for n in delar)
+        if abs(s - stadens) > max(200, 0.1 * stadens):
+            avvik += 1
+            print(f"    {' + '.join(d.title() for d in delar):<30} stadens {stadens:>7}  "
+                  f"SCB {s:>7.0f}  ({s - stadens:+.0f})")
+    if not avvik:
+        print("    inga")
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--hamta", action="store_true", help="ladda ner geometrin på nytt")
+    p.add_argument("--hamta", action="store_true", help="ladda ner geometrin och SCB:s data på nytt")
+    p.add_argument("--utan-kontroll", action="store_true", help="hoppa över kontrollerna mot SCB")
     a = p.parse_args()
 
     print("Läser geometri")
@@ -267,6 +406,19 @@ def main() -> int:
     bef["tathet"] = [tathet.get(n) for n in bef["NAMN"]]
     bef["befolkning_avser"] = [avser.get(n) or UTAN_RAD.get(n) for n in bef["NAMN"]]
     skriv(bef, "stadsdel_befolkning", f"{GEO_KALLA}; {STAT_KALLA}")
+
+    if not a.utan_kontroll:
+        print("Kontrollerar mot SCB")
+        regso, deso, folk = hamta_scb(a.hamta)
+        kontrollera_granser(geo, stat, regso)
+        grupper = {}
+        for n in geo["NAMN"]:
+            if n in befolkning:
+                malet = next(m for m in per_mal["mal"] if n in m)
+                grupper[malet] = (befolkning[n], list(malet))
+            else:
+                grupper[(n,)] = (0, [n])
+        kontrollera_befolkning(geo, deso, folk, {" ".join(k): v for k, v in grupper.items()})
     return 0
 
 

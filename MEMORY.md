@@ -128,9 +128,20 @@ Fyra fynd:
    är kontrollerad mot ytan. Summan stämmer exakt, 991 937. Det rättade tre fel
    i februariversionen: Klara och Jakob låg i Gamla stan i stället för Norrmalm,
    Tekniska högskolan och Universitetet låg i Östermalm i stället för Norra
-   Djurgården, och Roslagstull saknades. Reimersholme och Långholmen redovisas
-   tillsammans. Detta kompletterar beslutet 2026-10-02 i `CLAUDE.md`: de 117
-   går att använda för befolkning, bara inte med namnmatchning rakt av.
+   Djurgården, och Roslagstull saknades (det hör till Östermalm). Reimersholme
+   och Långholmen redovisas tillsammans. Detta kompletterar beslutet
+   2026-10-02 i `CLAUDE.md`: de 117 går att använda för befolkning, bara inte
+   med namnmatchning rakt av.
+
+   **Samma namn är inte alltid samma område.** Skriptet kontrollerar därför
+   varje körning mot SCB: RegSO 2025-gränserna (har statistikens namn) och
+   folkmängd per DeSO 2024 fördelad på kvarter. 100 stadsdelar stämmer inom
+   10 procent. Där statistiken drar gränsen annorlunda än kartan flyttas
+   omkring 1 000 till 1 700 personer mellan grannar: Solhem och Lunda,
+   Skarpnäcks gård och Skrubba/Orhem, Kungsholmen och Marieberg, Midsommarkransen
+   och Liljeholmen, Hjorthagen och Ladugårdsgärdet. Listan står i
+   `bygg_stadsdelar.py`. Förteckning över alla indelningar:
+   `Cowork OS/Trafiknämnden/Stadsdelsdatabas/INDELNINGAR.md`.
 4. Tunnelbanans linjefärg tas nu från OSM-relationen. Februariversionen hade
    17 km grått "Tunnelbana" där vägarna saknade namn.
 
