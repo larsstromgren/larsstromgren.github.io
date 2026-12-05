@@ -139,8 +139,10 @@ Fyra fynd:
    10 procent. Där statistiken drar gränsen annorlunda än kartan flyttas
    omkring 1 000 till 1 700 personer mellan grannar: Solhem och Lunda,
    Skarpnäcks gård och Skrubba/Orhem, Kungsholmen och Marieberg, Midsommarkransen
-   och Liljeholmen, Hjorthagen och Ladugårdsgärdet. Listan står i
-   `bygg_stadsdelar.py`. Förteckning över alla indelningar:
+   och Liljeholmen, Hjorthagen och Ladugårdsgärdet. **Beslutat 2026-12-05:**
+   de paren visas tillsammans på kartan, med gemensam befolkning och täthet,
+   eftersom Lunda annars visade 19 invånare där omkring 1 600 bor. Listan
+   (`POLYGONGRUPPER`) står i `bygg_stadsdelar.py`. Förteckning över alla indelningar:
    `Cowork OS/Trafiknämnden/Stadsdelsdatabas/INDELNINGAR.md`.
 4. Tunnelbanans linjefärg tas nu från OSM-relationen. Februariversionen hade
    17 km grått "Tunnelbana" där vägarna saknade namn.

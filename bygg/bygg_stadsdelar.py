@@ -71,6 +71,11 @@ Kända skillnader 2026-12-05, där statistiken drar gränsen på ett annat stäl
 Summan över varje sådant par stämmer, så kopplingen är rätt men gränserna är
 olika. Övriga 100 stadsdelar stämmer inom 10 procent eller 200 personer.
 
+Beslut 2026-12-05 (Lars): de fem första paren ovan visas tillsammans på kartan
+(POLYGONGRUPPER), på samma sätt som Reimersholme och Långholmen. Alla i
+gruppen får gruppens befolkning och täthet, och popupen säger det. Annars
+skulle till exempel Lunda visa 19 invånare där omkring 1 600 bor.
+
 Fyra stadsdelar saknar egen rad (UTAN_RAD): Skeppsholmen räknas i Jakobs
 församling, alltså i Norrmalm, och Riddarholmen i Storkyrkan, alltså i Gamla
 stan. Ytkontrollen bekräftar båda. Farstanäset redovisas inte separat och
@@ -156,6 +161,15 @@ KOPPLING = {
     "ULVSUNDA INDUSTRIOMR": ["ULVSUNDA INDUSTRIOMRÅDE"],
 }
 # Statistikrader som täcker flera polygoner och inte delas upp.
+# Stadsdelar där statistikens gräns går annorlunda än kartans. Alla rader som
+# hamnar i någon av dem räknas för hela gruppen. Se KONTROLL MOT SCB ovan.
+POLYGONGRUPPER = [
+    ("SOLHEM", "LUNDA"),
+    ("SKARPNÄCKS GÅRD", "SKRUBBA", "ORHEM"),
+    ("KUNGSHOLMEN", "MARIEBERG"),
+    ("MIDSOMMARKRANSEN", "LILJEHOLMEN"),
+    ("HJORTHAGEN", "LADUGÅRDSGÄRDET"),
+]
 GRUPPER = {
     "REIMERSHOLME-LÅNGHOLMEN": ["REIMERSHOLME", "LÅNGHOLMEN"],
 }
@@ -247,7 +261,19 @@ def koppla(geo: gpd.GeoDataFrame, stat: pd.DataFrame) -> pd.DataFrame:
         mal[rad] = tuple(polys)
 
     stat = stat.copy()
-    stat["mal"] = [mal.get(k) or ((k,) if k in polygoner else None) for k in stat["nyckel"]]
+    def utvidga(m):
+        if m is None:
+            return None
+        for g in POLYGONGRUPPER:
+            if set(m) & set(g):
+                m = tuple(dict.fromkeys(list(g) + [x for x in m if x not in g]))
+        return m
+
+    for g in POLYGONGRUPPER:
+        if not set(g) <= polygoner:
+            sys.exit(f"POLYGONGRUPPER nämner {sorted(set(g) - polygoner)}, som inte finns i geometrin.")
+    stat["mal"] = [utvidga(mal.get(k) or ((k,) if k in polygoner else None))
+                   for k in stat["nyckel"]]
     okopplade = stat[stat["mal"].isna()]
     if len(okopplade):
         sys.exit("Statistikrader utan stadsdel:\n" + okopplade.to_string())
@@ -392,7 +418,8 @@ def main() -> int:
             befolkning[pl] = int(r.folk)
             tathet[pl] = int(round(r.folk / km2)) if r.folk else None
             if len(r.mal) > 1:
-                avser[pl] = " och ".join(x.title() for x in r.mal) + " tillsammans"
+                namn = [x.title() for x in r.mal]
+                avser[pl] = ", ".join(namn[:-1]) + " och " + namn[-1] + " tillsammans"
 
     ut = geo.to_crs(4326)
     ut["geometry"] = ut.geometry.set_precision(1e-6)
