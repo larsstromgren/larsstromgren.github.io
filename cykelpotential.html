@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="UTF-8">
-<title>Stockholms cykelpotential — visualisering</title>
+<title>Stockholms cykelpotential: visualisering</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
@@ -78,7 +78,7 @@
 <div class="toc">
   <strong>Innehåll</strong>
   <ol>
-    <li><a href="#modalsplit">Färdmedelsfördelning — idag vs scenarier</a></li>
+    <li><a href="#modalsplit">Färdmedelsfördelning: idag och i scenarierna</a></li>
     <li><a href="#geografi">Modal shift per bostadsområde</a></li>
     <li><a href="#karta">Karta: cykelpotential per makroområde</a></li>
     <li><a href="#sankey">Pendlingsströmmar bostad → arbete</a></li>
@@ -87,20 +87,20 @@
 </div>
 
 <!-- 1. MODAL SPLIT -->
-<h2 id="modalsplit">1. Färdmedelsfördelning — idag vs scenarier</h2>
-<p>Bilandelen halveras nästan i 50-minutersscenariot (38 % → 20 %), och cyklandet fyrdubblas. Övriga färdmedel (kollektivt, gång, bilpassagerare) hålls konstanta i modellen — det är bilförare som byter.</p>
+<h2 id="modalsplit">1. Färdmedelsfördelning: idag och i scenarierna</h2>
+<p>Bilandelen halveras nästan i 50-minutersscenariot (38 % → 20 %), och cyklandet fyrdubblas. Övriga färdmedel (kollektivt, gång, bilpassagerare) hålls konstanta i modellen. Det är bilförare som byter.</p>
 <div class="chart" id="chart-modalsplit" style="height:360px;"></div>
 <p class="note">Källa: Tabell 1 och Tabell 3.</p>
 
 <!-- 2. MODAL SHIFT PER GEOGRAFI -->
 <h2 id="geografi">2. Modal shift per bostadsområde</h2>
-<p>Innerstaden sticker ut med extremt hög potential: <strong>71 % respektive 84 %</strong> av bilpendlarna där kan istället cykla. I länets ytterkanter är potentialen lägre i procent men de absoluta antalen blir stora — t.ex. 37 477 nya cyklister i södra länet i 50-minutersscenariot.</p>
+<p>Innerstaden sticker ut med extremt hög potential: <strong>71 % respektive 84 %</strong> av bilpendlarna där kan istället cykla. I länets ytterkanter är potentialen lägre i procent men de absoluta antalen blir stora, till exempel 37 477 nya cyklister i södra länet i 50-minutersscenariot.</p>
 <div class="chart" id="chart-geo" style="height:520px;"></div>
 <p class="note">Modal shift = andel av bilpendlarna som byter färdmedel i scenariot. Siffror i parentes = antal nya cyklister. Källa: Tabell 5.</p>
 
 <!-- 3. KARTA -->
 <h2 id="karta">3. Karta: cykelpotential per makroområde</h2>
-<p>Studien delar in länet i fem makroområden. Färgskalan visar modal shift — hur stor andel av bilpendlarna som byter till cykel i scenariot.</p>
+<p>Studien delar in länet i fem makroområden. Färgskalan visar modal shift, alltså hur stor andel av bilpendlarna som byter till cykel i scenariot.</p>
 <div class="controls" id="map-controls">
   <button data-scen="shift30" class="active">30-minutersscenario</button>
   <button data-scen="shift50">50-minutersscenario</button>
@@ -112,7 +112,7 @@
 
 <!-- 4. SANKEY -->
 <h2 id="sankey">4. Pendlingsströmmar bostad → arbete</h2>
-<p>Var bor de nya cyklisterna, och vart pendlar de? De flesta byten sker inom samma område, men flödet från förorter och innerstaden till varandra är också stort — särskilt i 50-minutersscenariot.</p>
+<p>Var bor de nya cyklisterna, och vart pendlar de? De flesta byten sker inom samma område, men flödet från förorter och innerstaden till varandra är också stort, särskilt i 50-minutersscenariot.</p>
 <div class="controls" id="sankey-controls">
   <button data-scen="30-minute" class="active">30-minutersscenario</button>
   <button data-scen="50-minute">50-minutersscenario</button>
@@ -122,13 +122,13 @@
 
 <!-- 5. DEMOGRAFI -->
 <h2 id="demografi">5. Vem är den nya cyklisten?</h2>
-<p>Yngre män har högst modal shift i procent, men i absoluta tal står medelålders (36–50) för den största gruppen nya cyklister i båda scenarierna.</p>
+<p>Yngre män har högst modal shift i procent, men i absoluta tal står medelålders (36 till 50 år) för den största gruppen nya cyklister i båda scenarierna.</p>
 <div class="chart" id="chart-demo" style="height:460px;"></div>
 <p class="note">Siffror i parentes = antal nya cyklister i den kohorten. Källa: Tabell 4.</p>
 
 <footer>
   <p><strong>Källa:</strong> Strömgren M, Schantz P, Sommar JN, Raza W, Markstedt A, Forsberg B (2020). <em>Modeling commuter modal shift from car trips to cycling: Scenario construction and outcomes for Stockholm, Sweden.</em> Journal of Transport Geography 86, 102740. <a href="https://doi.org/10.1016/j.jtrangeo.2020.102740" target="_blank" rel="noopener">DOI</a> · CC BY-NC-ND 4.0.</p>
-  <p>Visualisering producerad i projektet <a href="https://larsstromgren.github.io/">larsstromgren.github.io</a>. Studien delar in länet i fem makroområden (Inner City, Northern/Southern suburbs, Northern/Southern County) — detta är studiens egen indelning, inte SCB:s standardindelning. Geometrin är rekonstruerad genom att aggregera Lantmäteriets RegSO-områden och Stockholms stadsdelsdata.</p>
+  <p>Visualisering producerad i projektet <a href="https://larsstromgren.github.io/">larsstromgren.github.io</a>. Studien delar in länet i fem makroområden (Inner City, Northern/Southern suburbs, Northern/Southern County). Det är studiens egen indelning, inte SCB:s standardindelning. Geometrin är rekonstruerad genom att aggregera Lantmäteriets RegSO-områden och Stockholms stadsdelsdata.</p>
 </footer>
 
 </div>
@@ -154,7 +154,7 @@ const modeColor  = {
   "Cycling": "#2ca25f"
 };
 
-// Table 1 — baseline (% av befolkningen)
+// Table 1: baseline (% av befolkningen)
 const baseline = {
   "Car driver": 38.2, "Car passenger": 3.8, "Public transport": 38.1,
   "Walking": 14.1, "Cycling": 5.8
@@ -195,7 +195,7 @@ const flowData = {
   ]
 };
 
-// Demografi: Table 4 — kön × ålder med absoluta tal (no_of_persons) och modal_shift_pct
+// Demografi: Table 4, kön × ålder med absoluta tal (no_of_persons) och modal_shift_pct
 const demoOrder = [["Women","<=35"],["Women","36-50"],["Women",">=51"],["Men","<=35"],["Men","36-50"],["Men",">=51"]];
 const demoLabel = (sex, age) => {
   const a = age === "<=35" ? "≤35" : age === ">=51" ? "≥51" : age;
@@ -290,28 +290,34 @@ const plotConfig = { displayModeBar: false, responsive: true };
     barmode: 'group',
     bargap: 0.2,
     bargroupgap: 0.08,
-    xaxis: { title: 'Modal shift (% av bilpendlare som byter) — siffran efter · är antal nya cyklister', range: [0, 105], ticksuffix: ' %', gridcolor: '#eee' },
+    xaxis: { title: 'Modal shift (% av bilpendlare som byter). Siffran efter · är antal nya cyklister', range: [0, 105], ticksuffix: ' %', gridcolor: '#eee' },
     yaxis: { automargin: true, autorange: 'reversed' },
     legend: { orientation: 'h', y: -0.15, x: 0 }
   }, plotConfig);
 })();
 
 // =========================================================================
-// 3. KARTA — choropleth med Leaflet
+// 3. KARTA: choropleth med Leaflet
 // =========================================================================
 
 (() => {
   const map = L.map('chart-map', { scrollWheelZoom: false }).setView([59.4, 18.1], 9);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    subdomains: 'abcd', maxZoom: 19, attribution: '&copy; OpenStreetMap &copy; CARTO'
+  // Bakgrundskarta. CARTO började kräva API-nyckel hösten 2026 och visade
+  // "API KEY REQUIRED". Stadskartan, som huvudkartan använder, täcker bara
+  // ungefär 6 x 6 mil kring Stockholm, medan makroområdena sträcker sig över
+  // hela länet (ungefär 14 x 18 mil). Därför OpenStreetMaps standardkarta här,
+  // något blekt så att färgskalan syns. Ersatt 2026-12-07.
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, opacity: 0.6,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bidragsgivare'
   }).addTo(map);
 
   const colorSteps = [
     { min: 80, color: '#0a7a3b', label: '80 %+' },
-    { min: 60, color: '#2ca25f', label: '60–80 %' },
-    { min: 40, color: '#66c2a4', label: '40–60 %' },
-    { min: 30, color: '#b2e2a4', label: '30–40 %' },
-    { min: 20, color: '#e5f5e0', label: '20–30 %' },
+    { min: 60, color: '#2ca25f', label: '60-80 %' },
+    { min: 40, color: '#66c2a4', label: '40-60 %' },
+    { min: 30, color: '#b2e2a4', label: '30-40 %' },
+    { min: 20, color: '#e5f5e0', label: '20-30 %' },
     { min:  0, color: '#f7fcf5', label: '< 20 %' }
   ];
   function getColor(v) {
