@@ -301,7 +301,7 @@ const plotConfig = { displayModeBar: false, responsive: true };
 // =========================================================================
 
 (() => {
-  const map = L.map('chart-map', { scrollWheelZoom: false }).setView([59.4, 18.1], 9);
+  const map = L.map('chart-map', { scrollWheelZoom: false }).setView([59.33, 18.07], 10);
   // Bakgrundskarta. CARTO började kräva API-nyckel hösten 2026 och visade
   // "API KEY REQUIRED". Stadskartan, som huvudkartan använder, täcker bara
   // ungefär 6 x 6 mil kring Stockholm, medan makroområdena sträcker sig över
@@ -380,7 +380,14 @@ const plotConfig = { displayModeBar: false, responsive: true };
           l.on('mouseout',  () => l.setStyle({ fillOpacity: 0.75, weight: 1 }));
         }
       }).addTo(map);
-      map.fitBounds(geoLayer.getBounds(), { padding: [10, 10] });
+      // Startvy: innerstaden och förorterna, där skillnaderna syns. Länsområdena
+      // är så stora att innerstaden blir ett frimärke om hela länet ska rymmas.
+      // De syns runt kanterna och går att zooma ut till.
+      const karnan = L.latLngBounds([]);
+      geoLayer.eachLayer(l => {
+        if (!/County/.test(l.feature.properties.makroomrade)) karnan.extend(l.getBounds());
+      });
+      map.fitBounds(karnan.isValid() ? karnan : geoLayer.getBounds(), { padding: [10, 10] });
     })
     .catch(err => {
       document.getElementById('chart-map').innerHTML =
